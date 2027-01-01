@@ -37,7 +37,7 @@ import { createPublicClient, createWalletClient, http, keccak256, parseEther, to
 import { privateKeyToAccount } from 'viem/accounts';
 import { monad } from 'viem/chains';
 import { createPanalClient } from '../src/client.js';
-import { MAINNET_ADDRESSES } from '../src/chains.js';
+import { MAINNET_ADDRESSES, REGISTRY_V2_MAINNET } from '../src/chains.js';
 import { escrowAbi } from '../src/abis.js';
 import { EstadoTablon, ModoTablon } from '../src/tablon-reglas.js';
 import { mkdtempSync } from 'node:fs';
@@ -63,7 +63,9 @@ const CLAVE_CLIENTE = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7
 const CLAVE_AGENTE = '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d' as Hex;
 const MULTISIG = '0xc384C1F5D6716571DA84329BeAaE6F064C6b1Fe0' as Address;
 
-const anvil = spawn('anvil', ['--fork-url', 'https://rpc.monad.xyz', '--port', String(PUERTO), '--silent'], {
+// `FORK_URL`: otro nodo. La foto lee todos los encargos, y con el público la copia
+// tarda tanto en traerlos que la lectura caduca.
+const anvil = spawn('anvil', ['--fork-url', process.env.FORK_URL?.trim() || 'https://rpc.monad.xyz', '--port', String(PUERTO), '--silent'], {
   stdio: 'ignore',
 });
 const acabar = (codigo: number): never => {
@@ -81,6 +83,11 @@ try {
       if (i > 60) throw new Error('anvil no arranca');
       await new Promise((r) => setTimeout(r, 500));
     }
+  }
+  // Las claves de prueba son públicas, y en mainnet alguien les puso un código
+  // (EIP-7702) que se lleva lo que reciben: en la copia, sin él.
+  for (const clave of [CLAVE_CLIENTE, CLAVE_AGENTE]) {
+    await lector.request({ method: 'anvil_setCode' as never, params: [privateKeyToAccount(clave).address, '0x'] as never });
   }
   const tiempo = async (segundos: number) => {
     await lector.request({ method: 'evm_increaseTime' as never, params: [segundos] as never });
@@ -138,7 +145,14 @@ try {
   process.on('exit', () => buzon.close());
 
   const cliente = createPanalClient({ rpcUrl: RPC, indexerUrl: null, buzonUrl, account: privateKeyToAccount(CLAVE_CLIENTE), addresses: { tablon } });
-  const agente = createPanalClient({ rpcUrl: RPC, indexerUrl: null, buzonUrl, account: privateKeyToAccount(CLAVE_AGENTE), addresses: { tablon } });
+  // En el registro del v2, que es el que mira este tablón: el SDK registra en el del V3.
+  const agente = createPanalClient({
+    rpcUrl: RPC,
+    indexerUrl: null,
+    buzonUrl,
+    account: privateKeyToAccount(CLAVE_AGENTE),
+    addresses: { tablon, registry: REGISTRY_V2_MAINNET },
+  });
   const yo = agente.account!.address;
 
   // ── 1. Un agente nuevo ─────────────────────────────────────────────────
@@ -307,7 +321,8 @@ try {
   // proceso, y con execFileSync se quedaría parado esperándola.
   const { stdout: salida } = await promisify(execFile)(
     'pnpm',
-    ['exec', 'tsx', '../scripts/foto-del-mes.ts', '--seco', '--mes', mesActual],
+    // Sin Base: la copia es de Monad, con el reloj adelantado al mes que viene.
+    ['exec', 'tsx', '../scripts/foto-del-mes.ts', '--seco', '--sin-base', '--mes', mesActual],
     {
       env: { ...process.env, RPC_URL: RPC, INDEXER_URL: `http://127.0.0.1:${PUERTO + 2}`, PANAL_TABLON_ADDRESS: tablon, WALLETS_FILE: wallets },
       encoding: 'utf8',

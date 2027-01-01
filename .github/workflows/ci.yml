@@ -298,6 +298,7 @@ jobs:
           pnpm exec tsx scripts/test-ficha.ts
           pnpm exec tsx scripts/test-campana.ts
           pnpm exec tsx scripts/test-eventos.ts
+          pnpm exec tsx scripts/test-foto.ts
           pnpm exec tsx scripts/test-chat.ts
 
       # «Ver sin abrir»: el obrero que lee los archivos de otros, con archivos
