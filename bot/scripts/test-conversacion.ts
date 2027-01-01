@@ -8,7 +8,9 @@
  *   - una firma caducada o de otro encargo no vale;
  *   - los archivos se suben antes y el mensaje solo nombra los que están;
  *   - en un encargo cerrado se lee lo que hubo, pero ya no se escribe;
- *   - el testigo que da al abrirla dice cuándo escribió la otra parte, y nada más.
+ *   - el testigo que da al abrirla dice cuándo escribió la otra parte, y nada más;
+ *   - una parte que gasta todo su sitio no le quita el suyo a la otra, ni en la
+ *     conversación ni en los archivos del encargo y de la entrega.
  *
  * Aparte de test-buzon.ts porque el buzón limita las peticiones por IP: con
  * las dos en el mismo proceso, esta se quedaba sin cupo.
@@ -16,13 +18,21 @@
  * Uso:  npx tsx scripts/test-conversacion.ts   (exit 0 si todo pasa)
  */
 
-import { mkdtempSync, statSync } from 'node:fs';
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getAddress, keccak256, toBytes, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { conversacionSignMessage, createBuzonServer } from '../src/buzon.js';
-import { BuzonStore } from '../src/buzon-store.js';
+import {
+  BuzonStore,
+  MAX_ARCHIVOS_DEL_CHAT,
+  MAX_ARCHIVOS_POR_ENCARGO,
+  MAX_ARCHIVO_BYTES,
+  MAX_BYTES_DEL_CHAT,
+  MAX_BYTES_POR_ENCARGO,
+  MAX_MENSAJES_POR_PARTE,
+} from '../src/buzon-store.js';
 import { TESTIGO_DIAS, Vigia, claveDeVigia } from '../src/vigia.js';
 import { NATIVE_CURRENCY, TaskStatus, type Task } from '../src/chain.js';
 
@@ -178,6 +188,68 @@ async function main() {
     const carpeta = mkdtempSync(join(tmpdir(), 'panal-vigia-test-'));
     const clave = claveDeVigia(carpeta);
     check('la clave se guarda, solo para quien corre el buzón', clave.equals(claveDeVigia(carpeta)) && (statSync(join(carpeta, 'vigia.key')).mode & 0o777) === 0o600);
+  }
+
+  // Cada parte con su sitio. Contra el almacén: por HTTP, el tope por IP llegaría antes.
+  {
+    console.log('\nninguna parte le quita el sitio a la otra');
+    const carpeta = mkdtempSync(join(tmpdir(), 'panal-cupos-test-'));
+    const store = new BuzonStore(carpeta);
+    let n = 0;
+    /** Un archivo distinto cada vez, del tamaño que se pida. */
+    const archivo = (bytes = 16) => {
+      const b = new Uint8Array(bytes);
+      new DataView(b.buffer).setUint32(0, ++n);
+      return b;
+    };
+    const cabe = (r: { hash: string } | { error: string }) => ('hash' in r ? 'sí' : r.error);
+
+    for (let i = 0; i < MAX_MENSAJES_POR_PARTE; i++) store.guardarMensaje(AGENTE, 1n, { de: 'cliente', texto: `${i}`, ts: i });
+    check(
+      `quien paga escribe ${MAX_MENSAJES_POR_PARTE} mensajes y ya no le caben más`,
+      store.leerMensajes(AGENTE, 1n).length === MAX_MENSAJES_POR_PARTE && store.guardarMensaje(AGENTE, 1n, { de: 'cliente', texto: 'otro', ts: 0 }) === 'lleno',
+    );
+    check('  y quien trabaja sigue pudiendo contestar', store.guardarMensaje(AGENTE, 1n, { de: 'trabajador', texto: 'hola', ts: 0 }) === 'ok');
+    check('  sin que se pierda ninguno', store.leerMensajes(AGENTE, 1n).length === MAX_MENSAJES_POR_PARTE + 1);
+
+    for (const [donde, guardar, cuantos] of [
+      ['la conversación', store.guardarArchivoDelChat.bind(store), MAX_ARCHIVOS_DEL_CHAT],
+      ['el encargo', store.guardarArchivo.bind(store), MAX_ARCHIVOS_POR_ENCARGO],
+    ] as const) {
+      for (const [lleno, otra] of [['cliente', 'trabajador'], ['trabajador', 'cliente']] as const) {
+        const id = lleno === 'cliente' ? 2n : 3n;
+        let van = 0;
+        for (let i = 0; i < cuantos; i++) if ('hash' in guardar(AGENTE, id, `${i}.bin`, archivo(), lleno)) van++;
+        const sobra = cabe(guardar(AGENTE, id, 'sobra.bin', archivo(), lleno));
+        const deLaOtra = cabe(guardar(AGENTE, id, 'mio.bin', archivo(), otra));
+        check(`en ${donde}, si ${lleno} gasta sus ${cuantos} archivos, ${otra} conserva su sitio`, van === cuantos && sobra === 'demasiados' && deLaOtra === 'sí', `${van} ${sobra} ${deLaOtra}`);
+      }
+    }
+    for (const [donde, guardar, tope, id] of [
+      ['la conversación', store.guardarArchivoDelChat.bind(store), MAX_BYTES_DEL_CHAT, 4n],
+      ['el encargo', store.guardarArchivo.bind(store), MAX_BYTES_POR_ENCARGO, 5n],
+    ] as const) {
+      const justos = Math.floor(tope / MAX_ARCHIVO_BYTES);
+      let van = 0;
+      for (let i = 0; i < justos; i++) if ('hash' in guardar(AGENTE, id, `${i}.bin`, archivo(MAX_ARCHIVO_BYTES), 'cliente')) van++;
+      const sobra = cabe(guardar(AGENTE, id, 'sobra.bin', archivo(MAX_ARCHIVO_BYTES), 'cliente'));
+      const deLaOtra = cabe(guardar(AGENTE, id, 'entrega.bin', archivo(MAX_ARCHIVO_BYTES), 'trabajador'));
+      check(`y en ${donde} tampoco con el tamaño`, van === justos && sobra === 'lleno' && deLaOtra === 'sí', `${van} ${sobra} ${deLaOtra}`);
+    }
+
+    // Subir otra vez el archivo del otro no lo pone a nombre de uno.
+    const entrega = archivo();
+    store.guardarArchivo(AGENTE, 6n, 'entrega.pdf', entrega, 'trabajador');
+    store.guardarArchivo(AGENTE, 6n, 'entrega.pdf', entrega, 'cliente');
+    store.guardarArchivoDelChat(AGENTE, 6n, 'nota.pdf', entrega, 'trabajador');
+    store.guardarArchivoDelChat(AGENTE, 6n, 'otra.pdf', entrega, 'cliente');
+    check(
+      'si quien paga vuelve a subir la entrega, sigue siendo de quien la hizo',
+      store.leerArchivo(AGENTE, 6n, 'entrega.pdf', 'trabajador') !== null && store.leer(AGENTE, 6n)?.archivosDelChat?.find((a) => a.de === 'trabajador')?.name === 'nota.pdf',
+    );
+    store.guardarArchivo(AGENTE, 6n, 'entrega.pdf', entrega, 'trabajador');
+    check('y un reintento de la misma parte no ocupa otra vez', store.leer(AGENTE, 6n)?.archivos?.length === 2);
+    rmSync(carpeta, { recursive: true, force: true });
   }
 
   server.close();

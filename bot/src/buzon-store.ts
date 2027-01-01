@@ -179,9 +179,13 @@ export interface MensajeGuardado {
   archivos?: { name: string; size: number; hash: string; mime?: string; grande?: true }[];
 }
 
-/** Mensajes por encargo: de sobra para trabajar, y un tope para que no sea un disco. */
-export const MAX_MENSAJES_POR_ENCARGO = 500;
-/** Archivos de la conversación de un encargo, y lo que pueden ocupar entre todos. */
+/**
+ * Mensajes de CADA PARTE en un encargo: de sobra para trabajar, y un tope para
+ * que no sea un disco. Por parte y no entre las dos: con un tope común, una
+ * podía gastarlo entero y la otra ya no podía escribir en un encargo suyo.
+ */
+export const MAX_MENSAJES_POR_PARTE = 500;
+/** Archivos de cada parte en la conversación de un encargo, y lo que pueden ocupar los suyos. */
 export const MAX_ARCHIVOS_DEL_CHAT = 30;
 export const MAX_BYTES_DEL_CHAT = 100 * 1024 * 1024;
 
@@ -221,7 +225,8 @@ export const RETENCION_DIAS = 30;
  * El de 25 MB es el mismo que ya usan la web, la plantilla y el SDK; cambiarlo
  * aquí solo serviría para rechazar por un motivo distinto del que el cliente
  * ve anunciado. Los otros dos son del buzón: es disco nuestro y de otros, así
- * que hay un techo por encargo aunque cada archivo quepa.
+ * que hay un techo por encargo aunque cada archivo quepa. Cada parte tiene el
+ * suyo: los adjuntos de quien paga y la entrega de quien trabaja no compiten.
  */
 export const MAX_ARCHIVO_BYTES = 25 * 1024 * 1024;
 export const MAX_ARCHIVOS_POR_ENCARGO = 10;
@@ -553,8 +558,10 @@ export class BuzonStore {
     if (!carpeta || !nombre) return { error: 'clave' };
     if (bytes.byteLength > MAX_ARCHIVO_BYTES) return { error: 'grande' };
 
-    const previo = this.leer(agente, taskId) ?? {};
-    const archivos = previo.archivos ?? [];
+    // Solo los de esta parte: lo que adjunta quien paga no le quita sitio a la
+    // entrega, ni al revés. Con el cupo común, quien pagaba podía llenarlo y
+    // dejar a quien trabaja sin poder entregar sus archivos.
+    const archivos = (this.leer(agente, taskId)?.archivos ?? []).filter((a) => a.de === de);
     // Con `0x` delante, como en los manifiestos y como en la cadena: este hash
     // se compara con el que viaja dentro de la entrega, y dos formatos del
     // mismo número serían dos números.
@@ -585,7 +592,7 @@ export class BuzonStore {
     };
     this.escribir(agente, taskId, (p) => ({
       ...p,
-      archivos: [...(p.archivos ?? []).filter((a) => !(a.hash === hash && a.name === nombre)), entrada],
+      archivos: [...(p.archivos ?? []).filter((a) => !(a.hash === hash && a.name === nombre && a.de === de)), entrada],
     }));
     return { hash };
   }
@@ -615,12 +622,12 @@ export class BuzonStore {
     return { archivo, ruta: join(carpeta, `${nombreEnDisco(archivo.hash)}.bin`) };
   }
 
-  /** Añade un mensaje a la conversación. `lleno` si ya hay demasiados. */
+  /** Añade un mensaje a la conversación. `lleno` si quien escribe ya gastó los suyos. */
   guardarMensaje(agente: string, taskId: bigint, mensaje: MensajeGuardado): 'ok' | 'lleno' | 'clave' {
     let lleno = false;
     const ok = this.escribir(agente, taskId, (p) => {
       const mensajes = p.mensajes ?? [];
-      if (mensajes.length >= MAX_MENSAJES_POR_ENCARGO) {
+      if (mensajes.filter((m) => m.de === mensaje.de).length >= MAX_MENSAJES_POR_PARTE) {
         lleno = true;
         return p;
       }
@@ -648,7 +655,7 @@ export class BuzonStore {
     if (!carpeta || !nombre) return { error: 'clave' };
     if (bytes.byteLength > MAX_ARCHIVO_BYTES) return { error: 'grande' };
     const hash = keccak256(bytes).toLowerCase();
-    const previos = this.leer(agente, taskId)?.archivosDelChat ?? [];
+    const previos = (this.leer(agente, taskId)?.archivosDelChat ?? []).filter((a) => a.de === de);
     if (!previos.some((a) => a.hash === hash)) {
       if (previos.length >= MAX_ARCHIVOS_DEL_CHAT) return { error: 'demasiados' };
       if (previos.reduce((n, a) => n + a.size, 0) + bytes.byteLength > MAX_BYTES_DEL_CHAT) return { error: 'lleno' };
@@ -660,7 +667,7 @@ export class BuzonStore {
     const entrada: ArchivoGuardado = { name: nombre, hash, size: bytes.byteLength, ...(mime ? { mime } : {}), de, ts: Date.now() };
     this.escribir(agente, taskId, (p) => ({
       ...p,
-      archivosDelChat: [...(p.archivosDelChat ?? []).filter((a) => a.hash !== hash), entrada],
+      archivosDelChat: [...(p.archivosDelChat ?? []).filter((a) => !(a.hash === hash && a.de === de)), entrada],
     }));
     return { hash };
   }

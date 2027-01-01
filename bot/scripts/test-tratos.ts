@@ -34,6 +34,8 @@ import { createBuzonServer } from '../src/buzon.js';
 import { BuzonStore } from '../src/buzon-store.js';
 import { TratosStore, crearTratos, type EncargoLeido } from '../src/tratos.js';
 import { NATIVE_CURRENCY } from '../src/chain.js';
+import { hayHistorial, historialDelIndice } from '../src/historial.js';
+import { esCuentaNueva } from '../../src/lib/ficha-historial.js';
 import {
   accesoDeTrato,
   pruebaDeParte,
@@ -41,6 +43,7 @@ import {
   mensajeDeAceptar,
   mensajeDeBandeja,
   DIRIGIDOS_RECIBIDOS_POR_DIA,
+  DIRIGIDOS_RECIBIDOS_SIN_HISTORIAL,
   mensajeDeBloqueo,
   mensajeDeCancelar,
   mensajeDeOferta,
@@ -55,6 +58,8 @@ const ana = privateKeyToAccount('0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5
 const beto = privateKeyToAccount('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d');
 const intruso = privateKeyToAccount('0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a');
 
+/** El contrato del tablón: en sus encargos, el cliente de la cadena es él. */
+const V3_TABLON = '0xeb26000000000000000000000000000000000001';
 const USDC = getAddress('0x754704Bc059F8C67012fEd69BC8A327a5aafb603');
 const PANAL = getAddress('0x2e2e44e7fa6178822d4397299f719e89d1a67777');
 const V3 = 1_000_000_000n;
@@ -85,6 +90,11 @@ const TAREAS = new Map<string, EncargoLeido>();
 const TAREAS_BASE = new Map<string, EncargoLeido>();
 /** Las cuentas que han publicado su clave de cifrado (en el buzón de verdad, `leerClave`). */
 const CON_CLAVE = new Set<string>();
+
+/** Cuentas que ya terminaron algún encargo, y lo que se ha preguntado. */
+const CON_HISTORIAL = new Set<string>();
+let preguntas = 0;
+let indiceCaido = false;
 
 /**
  * Una invitación con la forma de un texto cifrado de Panal para estas cuentas.
@@ -174,6 +184,11 @@ async function main(): Promise<void> {
         },
       },
       tieneClave: (c) => CON_CLAVE.has(c.toLowerCase()),
+      tieneHistorial: async (c) => {
+        preguntas++;
+        if (indiceCaido) throw new Error('no contesta');
+        return CON_HISTORIAL.has(c.toLowerCase());
+      },
     }),
   });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
@@ -741,14 +756,38 @@ async function main(): Promise<void> {
 
     const lola = privateKeyToAccount(generatePrivateKey());
     CON_CLAVE.add(lola.address.toLowerCase());
+    /** Una cuenta que ya ha terminado algún encargo con otra. */
+    const conocida = () => {
+      const c = privateKeyToAccount(generatePrivateKey());
+      CON_HISTORIAL.add(c.address.toLowerCase());
+      return c;
+    };
     let llegan = 0;
-    for (let i = 0; i < DIRIGIDOS_RECIBIDOS_POR_DIA; i++) {
+    preguntas = 0;
+    for (let i = 0; i < DIRIGIDOS_RECIBIDOS_SIN_HISTORIAL; i++) {
       if ((await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 201) llegan++;
     }
-    check(`a Lola le llegan ${DIRIGIDOS_RECIBIDOS_POR_DIA} en un día, de cuentas distintas`, llegan === DIRIGIDOS_RECIBIDOS_POR_DIA, String(llegan));
-    const sobra = await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address);
+    check(`a Lola le llegan ${DIRIGIDOS_RECIBIDOS_SIN_HISTORIAL} en un día de cuentas nuevas`, llegan === DIRIGIDOS_RECIBIDOS_SIN_HISTORIAL, String(llegan));
+    check('  sin preguntar por el historial de nadie mientras hay sitio', preguntas === 0, String(preguntas));
+    const nueva = await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address);
     check(
-      '  y el siguiente, de otra cuenta nueva, no',
+      '  la siguiente cuenta nueva ya no entra',
+      nueva.r.status === 429 && ((await nueva.r.json()) as { error?: string }).error === 'recipient gets too many deals today',
+    );
+    const honesta = conocida();
+    indiceCaido = true;
+    check('  si el índice no contesta, tampoco se abre la reserva', (await dirigir(honesta, lola.address)).r.status === 429);
+    indiceCaido = false;
+    check('  pero quien ya terminó algún encargo sí entra', (await dirigir(honesta, lola.address)).r.status === 201);
+    // Varias a la vez: ninguna se cuela en lo que se pregunta al índice.
+    const juntas = await Promise.all(
+      Array.from({ length: DIRIGIDOS_RECIBIDOS_POR_DIA - DIRIGIDOS_RECIBIDOS_SIN_HISTORIAL + 4 }, () => dirigir(conocida(), lola.address)),
+    );
+    llegan += 1 + juntas.filter((x) => x.r.status === 201).length;
+    check(`  y entre todas, ${DIRIGIDOS_RECIBIDOS_POR_DIA}, aunque lleguen a la vez`, llegan === DIRIGIDOS_RECIBIDOS_POR_DIA, String(llegan));
+    const sobra = await dirigir(conocida(), lola.address);
+    check(
+      '  el siguiente, aunque tenga historial, no',
       sobra.r.status === 429 && ((await sobra.r.json()) as { error?: string }).error === 'recipient gets too many deals today',
     );
     const conEnlaceALola = nuevoId();
@@ -761,13 +800,10 @@ async function main(): Promise<void> {
       t.creado -= 2 * 86_400_000;
       tratosStore.guardar(t);
     }
-    check(
-      '  al día siguiente vuelve a haber sitio',
-      (await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 201,
-    );
+    check('  al día siguiente vuelve a haber sitio', (await dirigir(conocida(), lola.address)).r.status === 201);
     const pesados: Address[] = [];
     for (;;) {
-      const quien = privateKeyToAccount(generatePrivateKey());
+      const quien = conocida();
       if ((await dirigir(quien, lola.address)).r.status !== 201) break;
       pesados.push(quien.address);
     }
@@ -775,11 +811,45 @@ async function main(): Promise<void> {
     tratosStore.guardarBloqueados(lola.address, pesados.slice(0, 2));
     check(
       '  y si Lola bloquea a dos de los que la llenan, hay sitio para otros dos',
-      (await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 201 &&
-        (await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 201 &&
-        (await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 429,
+      (await dirigir(conocida(), lola.address)).r.status === 201 &&
+        (await dirigir(conocida(), lola.address)).r.status === 201 &&
+        (await dirigir(conocida(), lola.address)).r.status === 429,
     );
     tratosStore.guardarBloqueados(lola.address, []);
+
+    /* ── quién tiene historial ──────────────────────────────────────────── */
+    console.log('\n── Quién tiene historial lo dice el índice ──\n');
+
+    const yo = ana.address.toLowerCase();
+    const casos: [string, unknown, boolean][] = [
+      ['terminó un encargo con otra', { tasks: [{ status: 'completed', worker: yo, client: beto.address }] }, true],
+      ['solo lo tiene a medias', { tasks: [{ status: 'open', worker: yo, client: beto.address }] }, false],
+      ['solo cancelados', { tasks: [{ status: 'cancelled', worker: yo, client: beto.address }] }, false],
+      ['se encargó algo a sí misma', { tasks: [{ status: 'completed', worker: yo, client: ana.address }] }, false],
+      ['a sí misma, por el tablón', { tasks: [{ status: 'completed', worker: yo, client: V3_TABLON, realClient: ana.address }] }, false],
+      ['a otra, por el tablón', { tasks: [{ status: 'completed', worker: yo, client: V3_TABLON, realClient: beto.address }] }, true],
+      ['no tiene ninguno', { tasks: [] }, false],
+    ];
+    for (const [que, datos, hay] of casos) {
+      check(`${que}: ${hay ? 'sí' : 'no'}, igual que en la web`, hayHistorial(datos) === hay && esCuentaNueva(datos) === !hay);
+    }
+    check('una respuesta que no se entiende es «no»', !hayHistorial(null) && !hayHistorial({}) && !hayHistorial({ tasks: [null, 7] }));
+
+    let pedidas: string[] = [];
+    let contesta: () => Promise<Response> = async () => Response.json(casos[0]![1]);
+    const mirar = historialDelIndice('http://indice/', (async (u: unknown) => {
+      pedidas.push(String(u));
+      return contesta();
+    }) as typeof fetch);
+    contesta = async () => Response.json({ error: 'rate limited' }, { status: 429 });
+    check('si el índice no da abasto, «no»', !(await mirar(ana.address)));
+    contesta = async () => { throw new Error('caído'); };
+    check('  ni si está caído', !(await mirar(ana.address)));
+    contesta = async () => Response.json(casos[0]![1]);
+    check('  y cuando vuelve, «sí»: lo de antes no se recuerda', await mirar(ana.address));
+    check('  se le pregunta por las dos cadenas', pedidas.at(-1) === `http://indice/index/tasks?address=${yo}&limit=300&v=all&cadena=todas`, pedidas.at(-1));
+    pedidas = [];
+    check('  y ya no se le vuelve a preguntar', (await mirar(ana.address)) && pedidas.length === 0);
 
     /* ── el índice de dirigidos ─────────────────────────────────────────── */
     console.log('\n── La bandeja no recorre la carpeta entera ──\n');

@@ -677,7 +677,8 @@ claveDeInvitacion(descifrarTexto(trato.invitacion, cuenta, miClave), trato.id); 
 
 Creating one can fail with 409 `recipient has no key`, 403 `recipient blocked
 you`, or 429 `too many direct deals today` / `too many open deals with this
-account` / `recipient gets too many deals today`. Blocking is `POST /buzon/tratos/bloqueo { cuenta, otra, bloquear, hasta, firma }`.
+account` / `recipient gets too many deals today` (30 a day; the last 15 only for accounts that
+have already finished a job with someone else). Blocking is `POST /buzon/tratos/bloqueo { cuenta, otra, bloquear, hasta, firma }`.
 
 ### A dispute's case file
 
