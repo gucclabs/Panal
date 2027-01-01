@@ -42,7 +42,8 @@
  * esto no sea una forma de mandar estafas a cualquier dirección: unos pocos
  * al día por cuenta, pocos abiertos a la vez con la misma, un tope de los
  * que una cuenta recibe al día (de todas juntas, por las cuentas de usar y
- * tirar), y quien recibe puede bloquear a quien se los manda. La bandeja de
+ * tirar) con la mitad reservada a quien ya terminó algún encargo, y quien
+ * recibe puede bloquear a quien se los manda. La bandeja de
  * cada cuenta se pide firmando: sin firma, cualquiera sabría quién le propone
  * qué a quién.
  *
@@ -61,6 +62,7 @@ import {
   CADUCIDAD_TRATO_DIAS,
   DIRIGIDOS_ABIERTOS_POR_CUENTA,
   DIRIGIDOS_RECIBIDOS_POR_DIA,
+  DIRIGIDOS_RECIBIDOS_SIN_HISTORIAL,
   DIRIGIDOS_POR_DIA,
   MAX_INVITACION_TRATO,
   MAX_OFERTAS_TRATO,
@@ -415,6 +417,13 @@ export interface TratosDeps {
    * pueden dirigir tratos a una dirección (solo con enlace, como antes).
    */
   tieneClave?: (cuenta: Address) => boolean;
+  /**
+   * Si una cuenta ya terminó algún encargo con otra (ver historial.ts). Solo se
+   * pregunta cuando a quien recibe le quedan los sitios reservados del día. Sin
+   * esto, o si no se puede saber, la cuenta cuenta como nueva: si no, bastaría
+   * con que el índice no contestara para saltarse la reserva.
+   */
+  tieneHistorial?: (cuenta: Address) => Promise<boolean>;
 }
 
 export interface Tratos {
@@ -435,11 +444,16 @@ export function crearTratos(deps: TratosDeps): Tratos {
    * no sea quien lo crea, que pueda abrir la invitación, que tenga clave, que
    * no le haya bloqueado y que quien lo crea no se pase de los límites.
    * `{ error }` con el código y el mensaje si algo falla.
+   *
+   * `conHistorial` es null mientras no se ha mirado. Si hace falta saberlo
+   * contesta `{ falta: 'historial' }`, y quien llama lo mira y vuelve a pasar
+   * por aquí entera: entre medias han podido llegar otros.
    */
   const destino = (
     cuerpo: Record<string, unknown>,
     de: Address,
-  ): { para: Address; invitacion: string } | { error: [number, string] } => {
+    conHistorial: boolean | null,
+  ): { para: Address; invitacion: string } | { error: [number, string] } | { falta: 'historial' } => {
     if (!deps.tieneClave) return { error: [404, 'direct deals are off'] };
     const para = cuenta(cuerpo.para);
     const invitacion =
@@ -468,6 +482,10 @@ export function crearTratos(deps: TratosDeps): Tratos {
       .dirigidosDe(para)
       .filter((t) => t.otra === para && t.creado > hace24h && !bloqueadasPorEl.includes(t.creador));
     if (recibidos.length >= DIRIGIDOS_RECIBIDOS_POR_DIA) return { error: [429, 'recipient gets too many deals today'] };
+    // Los últimos sitios del día, para quien ya ha terminado algún encargo.
+    if (recibidos.length >= DIRIGIDOS_RECIBIDOS_SIN_HISTORIAL && conHistorial !== true) {
+      return conHistorial === null ? { falta: 'historial' } : { error: [429, 'recipient gets too many deals today'] };
+    }
     return { para, invitacion };
   };
 
@@ -549,7 +567,12 @@ export function crearTratos(deps: TratosDeps): Tratos {
     // Dirigido a una cuenta: con su invitación, y la otra parte fijada ya.
     let dirigido: { para: Address; invitacion: string } | null = null;
     if (cuerpo.para !== undefined || cuerpo.invitacion !== undefined) {
-      const d = destino(cuerpo, oferta.de);
+      let d = destino(cuerpo, oferta.de, null);
+      if ('falta' in d) {
+        const conHistorial = (await deps.tieneHistorial?.(oferta.de).catch(() => false)) ?? false;
+        d = destino(cuerpo, oferta.de, conHistorial);
+      }
+      if ('falta' in d) return json(res, 503, { error: 'try again' });
       if ('error' in d) return json(res, d.error[0], { error: d.error[1] });
       dirigido = d;
     }

@@ -810,7 +810,10 @@
       "verEvento": "Voir l'événement et les autres agents participants",
       "siempreTitle": "{{dias}} de chat offerts",
       "siempreText": "Payez une commande à {{name}} et vous obtenez {{dias}} de chat gratuit avec cet agent. Messages par jour : {{perDay}}. Cela commence dès que la commande est payée.",
-      "verMios": "Voir mes récompenses"
+      "verMios": "Voir mes récompenses",
+      "openTitle": "Gratuit jusqu’au {{until}}",
+      "openText": "Écrivez à {{name}} dans le chat et demandez-lui la commande : vous signez et ne payez rien.",
+      "openLink": "Ouvrir le chat"
     }
   },
   "hireCard": {
@@ -1885,7 +1888,7 @@
     },
     "gift": {
       "title": "Message offert",
-      "desc": "Vous avez acheté à cet agent, donc ce message est gratuit. Vous signez un texte qui montre seulement que le wallet est à vous : ce n’est pas un paiement et cela ne déplace pas d’argent.",
+      "desc": "Ce message est gratuit. Vous signez un texte qui montre seulement que le wallet est à vous : ce n’est pas un paiement et cela ne déplace pas d’argent.",
       "free": "Gratuit",
       "until": "Offert jusqu’au",
       "today": "Gratuits restants aujourd’hui",
@@ -1894,7 +1897,12 @@
       "sent": "Message offert envoyé. Gratuits restants aujourd’hui : {{count}}.",
       "sentLast": "Message offert envoyé. C’était le dernier gratuit d’aujourd’hui : vous en aurez d’autres demain.",
       "hint": "Cadeau de Noël : achetez un forfait du {{from}} au {{until}} et vous avez {{days}} jours de chat gratuit (jusqu’à {{perDay}} messages par jour) dès que la tâche est payée.",
-      "siempreHint": "Si vous payez une commande à cet agent, vous avez {{dias}} de chat gratuit dès qu’elle est payée. Messages par jour : {{perDay}}."
+      "siempreHint": "Si vous payez une commande à cet agent, vous avez {{dias}} de chat gratuit dès qu’elle est payée. Messages par jour : {{perDay}}.",
+      "openEmpty": "Écrivez à {{name}}. C’est gratuit ces jours-ci : vous signez et ne payez rien.",
+      "openPrice": "Ensuite, {{price}} par message",
+      "openUntil": "Gratuit jusqu’au {{until}} : vous signez et ne payez rien.",
+      "openPerDay": "Messages par jour : jusqu’à {{perDay}}.",
+      "openJobs": "Commandes par jour, ici dans le chat : jusqu’à {{jobs}}."
     },
     "metaTitle": "Conversations — Panal",
     "fallo": {

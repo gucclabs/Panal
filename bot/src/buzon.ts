@@ -115,6 +115,7 @@ import {
 import { FIRMA_SIN_CADUCIDAD_HASTA, MAX_BRIEF_CHARS, parseMetadataURI, type AgentJson } from './http.js';
 import type { BotConfig } from './config.js';
 import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore, type ParaDeGrande } from './buzon-store.js';
+import { historialDelIndice } from './historial.js';
 import { TratosStore, crearTratos, type CadenaDeTratos, type EncargoLeido, type Tratos } from './tratos.js';
 import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus, type ResultadoAntivirus } from './antivirus.js';
 import { MalwareConocido, hashDeMalware } from './malware-conocido.js';
@@ -2756,7 +2757,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     }
     // Los archivos se suben antes, y aquí solo se nombran: tienen que estar.
     const guardado = deps.store.leer(agente, taskId);
-    const subidos = guardado?.archivosDelChat ?? [];
+    // Los suyos delante: si las dos partes subieron el mismo archivo, sale con el nombre que le puso quien escribe.
+    const subidos = [...(guardado?.archivosDelChat ?? [])].sort((a, b) => Number(b.de === quien.de) - Number(a.de === quien.de));
     const grandes = (guardado?.grandes ?? []).filter((g) => g.para === 'conversacion');
     const pedidos = Array.isArray(cuerpo.archivos) ? cuerpo.archivos.slice(0, MAX_ARCHIVOS_POR_MENSAJE + 1) : [];
     if (pedidos.length > MAX_ARCHIVOS_POR_MENSAJE) {
@@ -3821,6 +3823,7 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
           cadenas: cadenasDeTratos(cfg, clients),
           // Un trato solo se dirige a quien tiene a dónde cifrarle la invitación.
           tieneClave: (cuenta) => store.leerClave(cuenta) !== null,
+          tieneHistorial: historialDelIndice(cfg.indexerLocalUrl),
         })
       : undefined,
   });

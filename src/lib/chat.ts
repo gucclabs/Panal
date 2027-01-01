@@ -83,6 +83,8 @@ export interface CobroPorLlamada {
   regalo?: RegaloAnunciado;
   /** El de todo el año: por cualquier encargo pagado, sin fechas de compra. */
   regaloSiempre?: RegaloSiempre;
+  /** El abierto a cualquiera, sin comprar nada, mientras dura. */
+  regaloParaTodos?: RegaloParaTodos;
   /** Si su ficha dice que se le puede preguntar cifrado. Que se pueda de verdad lo decide `useCifradoDelChat`. */
   cifra: boolean;
 }
@@ -92,6 +94,19 @@ export interface RegaloSiempre {
   dias: number;
   /** Mensajes gratis por wallet y día. */
   porDia: number;
+}
+
+/**
+ * Unos días en los que cualquier wallet habla gratis con el agente, sin haberle
+ * comprado (`x402Ask.giftOpen`).
+ */
+export interface RegaloParaTodos {
+  /** Cuándo acaba, en milisegundos. */
+  hasta: number;
+  /** Mensajes gratis por wallet y día. */
+  porDia: number;
+  /** Encargos gratis por wallet y día, hechos dentro del chat. Sin él, solo mensajes. */
+  encargosPorDia?: number;
 }
 
 /** La promoción tal como la anuncia la ficha del agente. */
@@ -124,6 +139,32 @@ function leerRegaloSiempre(g: unknown): RegaloSiempre | undefined {
   const r = g as { days?: unknown; perDay?: unknown };
   const entero = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
   return entero(r.days, 31) && entero(r.perDay, 1000) ? { dias: r.days, porDia: r.perDay } : undefined;
+}
+
+/** Y con el abierto a cualquiera. */
+function leerRegaloParaTodos(g: unknown): RegaloParaTodos | undefined {
+  if (!g || typeof g !== 'object') return undefined;
+  const r = g as { until?: unknown; perDay?: unknown; jobsPerDay?: unknown };
+  const entero = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 1000;
+  const hasta = typeof r.until === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(r.until) ? Date.parse(r.until) : Number.NaN;
+  if (Number.isNaN(hasta) || !entero(r.perDay)) return undefined;
+  return { hasta, porDia: r.perDay, ...(entero(r.jobsPerDay) ? { encargosPorDia: r.jobsPerDay } : {}) };
+}
+
+/** El abierto a cualquiera, si sigue en marcha. */
+export function regaloParaTodos(c: Pick<CobroPorLlamada, 'regaloParaTodos'> | null | undefined, ahora = Date.now()): RegaloParaTodos | null {
+  const r = c?.regaloParaTodos;
+  return r && ahora < r.hasta ? r : null;
+}
+
+/**
+ * «3 de enero»: el último día de un regalo que acaba en ese momento. Se cuenta
+ * con el último huso del mundo (UTC−12), que es donde más tarde acaba el día: un
+ * regalo «hasta el 3» acaba el 4 a las 12:00 UTC.
+ */
+export function ultimoDia(hasta: number, idioma: string): string {
+  const dia = new Date(hasta - 1 - 12 * 3_600_000);
+  return dia.toLocaleDateString(idioma, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
 /** «20 dic.» en el idioma de quien mira, para una fecha AAAA-MM-DD de la ficha. */
@@ -203,6 +244,7 @@ export async function leerCobroPorLlamada(
           otherChains?: { chainId?: number; asset?: string; amount?: string }[];
           gift?: unknown;
           giftAlways?: unknown;
+          giftOpen?: unknown;
         };
       };
     };
@@ -252,6 +294,7 @@ export async function leerCobroPorLlamada(
 
     const regalo = leerRegalo(x.gift);
     const regaloSiempre = leerRegaloSiempre(x.giftAlways);
+    const paraTodos = leerRegaloParaTodos(x.giftOpen);
     return {
       endpoint,
       amount,
@@ -264,6 +307,7 @@ export async function leerCobroPorLlamada(
       ...(enBase ? { enBase } : {}),
       ...(regalo ? { regalo } : {}),
       ...(regaloSiempre ? { regaloSiempre } : {}),
+      ...(paraTodos ? { regaloParaTodos: paraTodos } : {}),
     };
   } catch {
     return null;

@@ -1119,7 +1119,8 @@ path can come out of it, and the same file sent twice takes up one slot. The mai
 they were announced in any manifest, and it doesn't need to: what backs a delivery is that its text
 —with each file's hash inside— is the one anchored on the chain, and whoever downloads checks the bytes
 against that hash again. A file nobody announced can't sneak into a delivery; it only takes up space,
-and that's what the caps are for: 25 MB per file, 10 files and 60 MB per job.
+and that's what the caps are for: 25 MB per file, and 10 files and 60 MB per job
+for each side, so what the client attaches never takes room from the delivery.
 
 They're always served as a download (`Content-Disposition: attachment`, `nosniff`): they're strangers'
 files, and an HTML opened on the mailbox's origin could read whatever that origin stores.
