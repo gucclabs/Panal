@@ -123,6 +123,8 @@ export interface BotConfig {
   httpPublicUrl?: string;
   /** URL pública de la API del indexador Panal (se anuncia en GET /agent.json). */
   indexerPublicUrl: string;
+  /** La API del índice sin salir de este servidor: el buzón le pregunta a ella. */
+  indexerLocalUrl: string;
   /** Puerto de la API pública del indexador (0 = desactivada). Solo modo indexer. */
   indexHttpPort: number;
   /** Puerto del buzón (0 = no arrancarlo). Solo modo buzon. */
@@ -419,6 +421,7 @@ export function loadConfig(): BotConfig {
     httpPublicUrl: env('BOT_HTTP_PUBLIC_URL'),
     // API pública del indexador (la misma que usa el frontend, src/lib/indexer.ts).
     indexerPublicUrl: env('INDEXER_PUBLIC_URL') ?? 'https://api.panal.lat',
+    indexerLocalUrl: env('INDEXER_LOCAL_URL') ?? `http://127.0.0.1:${envInt('INDEX_HTTP_PORT', 8788, 0) || 8788}`,
     // Indexador (modo indexer): API pública en 8788 por defecto; 0 la apaga.
     indexHttpPort: envInt('INDEX_HTTP_PORT', 8788, 0),
     buzonHttpPort: envInt('BUZON_HTTP_PORT', 8789, 0),

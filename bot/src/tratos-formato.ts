@@ -219,6 +219,12 @@ export const MAX_INVITACION_TRATO = 8_000;
 export const DIRIGIDOS_POR_DIA = 10;
 export const DIRIGIDOS_ABIERTOS_POR_CUENTA = 3;
 export const DIRIGIDOS_RECIBIDOS_POR_DIA = 30;
+/**
+ * De esos, los que puede gastar cualquiera. Los demás quedan para cuentas que ya
+ * terminaron algún encargo con otra: abrir wallets es gratis, y con un puñado de
+ * ellas se llenaba el día de una persona y nadie más podía proponerle nada.
+ */
+export const DIRIGIDOS_RECIBIDOS_SIN_HISTORIAL = 15;
 export const VIDA_FIRMA_DE_BANDEJA_S = 86_400;
 export const VIDA_FIRMA_DE_BLOQUEO_S = 600;
 
