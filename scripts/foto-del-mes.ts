@@ -479,9 +479,10 @@ a file in this folder; every number in it can be recomputed.
   chain cannot tell, so each snapshot stores the list it was made with.
 - **Days with nothing** counts, over the 30 days that end the month, the days
   without a single on-chain event, from the indexer's event log.
-- **Corrected on January 1, 2027.** November 2026 only counted the first escrow,
-  and two tasks were already on the one deployed on November 25. It was taken
-  again at the same block, with every contract.
+- **Corrected on January 1, 2027.** November 2026, and December as first
+  published, only counted the first escrow: they left out the tasks on the one
+  deployed on November 25 and on Base. Both were taken again at the same blocks,
+  with every contract.
 
 | Month | Agents registered | Active | Tasks | Completed | Paid by outsiders | Paid by the team | Days with nothing (of 30) | Block |
 |---|---|---|---|---|---|---|---|---|
