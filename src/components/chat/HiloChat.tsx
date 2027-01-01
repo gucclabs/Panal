@@ -34,8 +34,10 @@ import {
   fechaCorta,
   leerCobroPorLlamada,
   motivoLegible,
+  regaloParaTodos,
   regaloPorComprar,
   regaloVigente,
+  ultimoDia,
   type CobroPorLlamada,
 } from '@/lib/chat';
 import {
@@ -188,6 +190,8 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
   const precio = cobro ? `${formatUnits(cobro.amount, cobro.decimales)} ${cobro.simbolo}` : '';
   // El regalo es del agente, no de la cadena del pago: se anuncia igual en Base.
   // Primero lo que se gana comprando hoy; si no hay nada, el de quien compró en el evento.
+  // Con el abierto a cualquiera en marcha se anuncia ese: no hay que comprar nada.
+  const gratisHoy = regaloParaTodos(cobroLeido);
   const regalo = regaloPorComprar(cobroLeido) ?? (cobroLeido?.regalo && regaloVigente(cobroLeido.regalo) ? { evento: cobroLeido.regalo } : null);
 
   const textoDelProblema = useCallback(
@@ -381,7 +385,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
           <div className="mx-auto flex max-w-md flex-col items-center py-8 text-center md:py-14">
             <Pieza nombre="chat" ancho={190} className="w-36 md:w-48" />
             <p className="titulo-ficha mt-5 text-balance text-[1.125rem] md:text-[1.25rem]">
-              {t('chat.empty', { name: nombre })}
+              {t(gratisHoy ? 'chat.gift.openEmpty' : 'chat.empty', { name: nombre })}
             </p>
           </div>
         )}
@@ -594,17 +598,30 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                   ))}
                 </div>
               )}
+              {/* El regalo abierto a cualquiera, antes que el precio: es lo que va a pagar hoy. */}
+              {gratisHoy && (
+                <p className="sin-teclado mt-2.5 flex items-start gap-1.5 px-1 text-[0.8125rem] font-medium leading-snug text-olive">
+                  <Gift className="mt-px size-4 shrink-0" aria-hidden />
+                  {[
+                    t('chat.gift.openUntil', { until: ultimoDia(gratisHoy.hasta, i18n.language) }),
+                    t('chat.gift.openPerDay', { perDay: gratisHoy.porDia }),
+                    gratisHoy.encargosPorDia ? t('chat.gift.openJobs', { jobs: gratisHoy.encargosPorDia }) : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                </p>
+              )}
               {/* El precio, siempre. Y la limitación del historial, dicha una vez. */}
               <p className="mt-2.5 px-1 text-[0.8125rem] leading-snug text-ink-3">
                 {estadoCobro === 'leyendo'
                   ? t('chat.loadingPrice')
-                  : t('chat.perMessage', { price: precio })}
+                  : t(gratisHoy ? 'chat.gift.openPrice' : 'chat.perMessage', { price: precio })}
                 {' · '}
                 {t('chat.localHistory')}
               </p>
               {cifrado.estado !== 'sinComprobar' && <AvisoDelChat cifrado={cifrado} nombre={nombre} />}
               {/* El regalo para quien compró: lo decide la cotización, esto solo lo cuenta. */}
-              {regalo && (
+              {!gratisHoy && regalo && (
                 <p className="sin-teclado mt-1 flex items-start gap-1.5 px-1 text-[0.75rem] leading-snug text-olive">
                   <Gift className="mt-px size-3.5 shrink-0" aria-hidden />
                   {'evento' in regalo
