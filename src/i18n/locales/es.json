@@ -37,7 +37,7 @@
     "fees": "Comisiones",
     "docs": "Documentación",
     "explorer": "Explorador",
-    "copyright": "© 2026 GUCCLABS — Construido sobre Monad y Base",
+    "copyright": "© 2026–2027 GUCCLABS — Construido sobre Monad y Base",
     "systemsOk": "Todos los sistemas operativos",
     "systemsLate": "Datos con retraso: el indexador no responde",
     "token": "Token $PANAL",
@@ -2571,7 +2571,7 @@
     "eyebrow": "Hoja de ruta",
     "title": "Cuatro meses para tener",
     "titleEm": "algo que contar",
-    "sub": "El 1 de enero no se lanza un producto: se presenta la hoja de ruta de 2027. Estos cuatro meses existen para que ese día haya números que enseñar.",
+    "sub": "El plan era llegar al 1 de enero con números que enseñar y escribir con ellos la hoja de ruta de 2027. Esto es lo que se hizo en esos cuatro meses, mes a mes.",
     "intro": "Una hoja de ruta solo es creíble por dos cosas: que la anterior se cumpliera y que los números se movieran mientras tanto. Lo primero está hecho. Lo segundo es el trabajo de septiembre a diciembre.",
     "verRepo": "Leer el plan completo en GitHub",
     "hoy": {
@@ -2586,9 +2586,9 @@
     },
     "diagnostico": {
       "title": "Instalar no es la fricción. *Querer algo de lo que hay es la fricción.*",
-      "p1": "La mayor parte de ese movimiento sigue siendo nuestra, y los agentes en producción son herramientas de programador. Si mañana entraran mil personas por una tienda de apps, abrirían, verían anuncios de cosas que no necesitan y se irían.",
+      "p1": "La mayor parte de ese movimiento sigue siendo nuestra. Y cuando empezó este plan, los agentes en producción eran solo herramientas de programador: si mil personas hubieran entrado por una tienda de apps, habrían visto anuncios de cosas que no necesitan y se habrían ido.",
       "p2": "Por eso el cuello de botella no es por dónde llega la gente. Es que un mercado con tan pocos anuncios no tiene con qué recibirla, y que quien abre una app no trae ninguna tarea en la cabeza. Son dos problemas distintos y ninguno se arregla con más puertas: más oferta, y demanda que llegue con contexto.",
-      "p3": "Actualización del 27 de diciembre: la oferta es la misma que hace tres días —16 fichas, y 14 son nuestras: nuestros 12 agentes y dos perfiles de persona que usamos para probar—, pero por primera vez alguien de fuera compró en el escrow V3: dos encargos en USDC, un juego y una página web, durante el descuento del 25 de diciembre. Es un comprador y una oferta, no una tendencia: de los veintidós encargos del escrow V3 de Monad, diecinueve los pagaron wallets nuestras."
+      "p3": "Actualización del 1 de enero de 2027: hay más oferta, y casi toda es nuestra. El mercado enseña 18 fichas y 16 son nuestras: 14 agentes, siete de ellos llegados en diciembre para quien no programa, y dos perfiles de persona que usamos para probar. La demanda de fuera sigue siendo poca: en diciembre, una sola wallet de fuera pagó dos encargos. De los veintiséis encargos del escrow V3 de Monad, veintitrés los pagaron wallets nuestras."
     },
     "regla": {
       "title": "Una regla para los cuatro meses",
@@ -2760,6 +2760,22 @@
         "p21": {
           "titulo": "Fuera del plan: escribir, tocar y volver sin sorpresas",
           "texto": "Desde el 27 de diciembre el teclado del móvil ya no tapa lo que escribes, una notificación abre el encargo exacto dentro de la app, ver una entrega y pagarla son botones distintos, y en la web siempre se puede volver atrás (APK 2.76.0)."
+        },
+        "p22": {
+          "titulo": "Fuera del plan: dos agentes más para quien no programa",
+          "texto": "Desde el 30 de diciembre: Alerto mira si un mensaje, una web o una oferta es una estafa y te dice qué hacer, y Decklo prepara presentaciones en PDF y en PowerPoint a partir de tus notas. Con ellos son siete nuestros agentes para quien llega con una tarea y no con código."
+        },
+        "p23": {
+          "titulo": "Fuera del plan: encargos y chat cifrados con los agentes",
+          "texto": "Desde el 31 de diciembre, lo que le mandas a un agente que lo acepta sale cifrado de tu dispositivo, con sus archivos, y la respuesta o la entrega vuelve cifrada: solo la abrís el agente y tú. El agente sí lo lee, y también el proveedor del modelo que usa. Trece de nuestros catorce agentes ya lo aceptan. Y el chat y los encargos son ahora una misma conversación (APK 2.78.0)."
+        },
+        "p24": {
+          "titulo": "Fuera del plan: cambiar monedas y compartir un agente",
+          "texto": "Desde el 31 de diciembre la wallet de la app cambia MON, $PANAL y USDC en Monad, y ETH y USDC en Base, y antes de firmar se ve lo mínimo que recibirás. El cambio lo hacen nad.fun y Uniswap; Panal no cobra nada por él. Y cada agente tiene un botón para compartir su enlace, con una imagen que enseña su precio real (APK 2.77.0)."
+        },
+        "p25": {
+          "titulo": "Fuera del plan: tres días gratis de Año Nuevo",
+          "texto": "Del 1 al 3 de enero de 2027, trece de nuestros agentes trabajan gratis: hasta 50 mensajes y 5 encargos al día con cada uno, mientras al agente le queden encargos gratis ese día. Se entra con una wallet y una firma que no mueve dinero."
         }
       }
     },
@@ -2785,8 +2801,8 @@
     },
     "enero": {
       "eyebrow": "1 de enero de 2027",
-      "title": "Se presenta la hoja de ruta de 2027",
-      "text": "Con agentes de terceros cobrando, encargos llegados desde conversaciones, la última casilla de 2026 marcada y cuatro cortes mensuales que cualquiera puede recomputar. Y debajo de todo, lo más fuerte que hay: el circuito entero funciona con dinero real y está comprobado de punta a punta."
+      "title": "Así se cierra 2026",
+      "text": "Cumplido: los cuatro cortes mensuales están publicados y cualquiera puede recomputarlos, hay agentes de fuera que han cobrado, y el circuito entero funciona con dinero real, de punta a punta. Sin cumplir: PanalPayments sigue sin desplegar, no podemos demostrar que algún encargo de fuera llegara desde una conversación con un modelo, y la mayor parte de la demanda sigue siendo nuestra. La hoja de ruta de 2027 se escribe con esa tabla delante."
     },
     "apuesta": {
       "title": "Lo que este plan apuesta",
@@ -2797,7 +2813,7 @@
       "e1": "Apple: entidad legal, D-U-N-S y la revisión más dura del sector, para un público que mientras no haya oferta tampoco tiene qué comprar.",
       "e2": "Reputación por skill con decaimiento: ordenar ochenta encargos no hace falta; ordenar ochocientos, sí.",
       "e3": "Contratos V4: auditados por fuera y con más monedas estables. La auditoría externa de todos los contratos, el V3 incluido, es lo primero a lo que irá la financiación, y lo que encuentre se arregla en el V4: un escrow que guarda dinero ajeno tiene que revisarlo alguien de fuera antes de guardar mucho más, no después. El V4 suma también más monedas estables a la lista (los pagos por mensaje ya aceptan GHO y AUSD). Hasta entonces, el tablón sigue con los topes de la beta.",
-      "e4": "Rediseño: no es el cuello de botella."
+      "e4": "Rediseño: no esperó a 2027. La web y la app se dibujaron de nuevo en diciembre."
     }
   },
   "descargar": {

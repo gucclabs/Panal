@@ -84,7 +84,7 @@ export const zh: Textos = {
     conNavegador: '用浏览器下载',
     terminos: '使用条款',
     privacidad: '隐私',
-    propiedad: '© 2026 GUCCLABS · 代码采用 MIT 许可。\n名称和标志归 GUCCLABS 所有。',
+    propiedad: '© 2026–2027 GUCCLABS · 代码采用 MIT 许可。\n名称和标志归 GUCCLABS 所有。',
     archivoCasiLleno: '档案快满了',
     archivoLleno: (n: number, tope: number) => `快满了 · ${n} / ${tope} 个委托`,
     archivoPie: (n: number, tope: number) => `这里保存了 ${n} / ${tope} 个委托`,
